@@ -120,7 +120,7 @@ const TOPICS = {
     return { t: `${a}(x + ${b}) = ${co(c)}x + ${z}`, n: x, d: 1, why: `Multiply out: ${a}x + ${a * b} = ${co(c)}x + ${z}. Take ${co(c)}x and ${a * b} from both sides: ${end}${neg(k * x)}.${last && last + neg(x) + '.'}` }; }] };
 const SKILLS = Object.keys(TOPICS); TOPICS.mix = ['A mix of everything', L => TOPICS[pick(SKILLS)][1](L)];
 // Questions adjust to each player, topic by topic. r is a level from 1 to 6, n counts recent answers, run counts right answers in a row.
-// The level is never shown. Pawns and kings ask a bit below it, queens up to a step above.
+// The level is never shown. Pawns and kings ask a bit below it, queens up to a step above (except in Pawn race: see hard below).
 // top is the hardest level answered correctly so far. No piece asks more than one level past it, and the queen's extra step only
 // phases in between levels 3 and 4, so a beginner's strong pieces stay near what they can do.
 let know = { w: {}, b: {} };
@@ -135,6 +135,8 @@ function learn(v, L, ok, now = Date.now()) {
   v.r = Math.max(1, Math.min(6, v.r + by)); v.n++; v.run = ok ? v.run + 1 : 0; v.at = now; if (ok) v.top = Math.max(v.top, L);
 }
 const HARD = { p: 1, k: 1, n: 2, b: 2, r: 2, q: 3 }, NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+// How hard the piece on square s asks. Pawn race has only pawns and kings, so there every piece asks right at the player's level.
+const flat = () => S.set.len === 'short', hard = s => flat() ? 2 : HARD[C.get(s).type];
 const LEVEL = ['', 'easier', 'medium', 'harder'], dots = n => `<span class="dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
 const FULL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', SHORT = '4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1';
 const mini = (x, y, z, t, white) => `<use href="#${white ? 'w' : 'b'}${t}" x="${x}" y="${y}" width="${z}" height="${z}"/>`;
@@ -376,7 +378,7 @@ function tallyQ(mover, prey) {
 const PASSANT = 'This is called en passant: a pawn that just moved two squares can be captured as if it had moved only one, but only on the very next move.';
 const victim = m => m?.flags.includes('e') ? m.to[0] + m.from[1] : null;
 const prey = (a, b) => C.moves({ square: a, verbose: true }).find(m => m.to === b)?.captured;
-function ask() { const p = C.get(S.pend[0]), topic = C.turn() === 'w' ? S.set.tw : S.set.tb; const lv = HARD[p.type];
+function ask() { const p = C.get(S.pend[0]), topic = C.turn() === 'w' ? S.set.tw : S.set.tb; const lv = hard(S.pend[0]);
   const hit = S.set.len === 'points' && prey(...S.pend);
   if (hit) S.q = tallyQ(p.type, hit); else {
   S.held ||= {};   // same question if they only switched moves
@@ -413,14 +415,14 @@ function answer() {
 function draw() {
   const key = document.activeElement?.dataset?.a, turn = C.turn(), last = C.history({ verbose: true }).at(-1), tos = sel ? C.moves({ square: sel, verbose: true }) : [], from = S.pend?.[0] ?? sel, taken = victim(S.pend ? C.moves({ square: S.pend[0], verbose: true }).find(m => m.to === S.pend[1]) : tos.find(m => victim(m)));
   $('board').innerHTML = Array.from({ length: 64 }, (_, i) => { const f = i % 8, r = i >> 3, s = 'abcdefgh'[f] + (8 - r), p = C.get(s), t = !S.pend && tos.find(m => m.to === s), c = ['sq']; if ((f + r) % 2) c.push('dk'); if (last && (last.from === s || last.to === s)) c.push('last'); if (S.set.len === 'hill' && (r === 3 || r === 4) && (f === 3 || f === 4)) c.push('hill'); if (S.esc?.includes(s)) c.push('esc'); if (taken === s) c.push('taken'); if (from === s) c.push('on'); if (t || S.pend?.[1] === s) c.push('to'); if (p && (t || S.pend?.[1] === s)) c.push('cap'); if (p?.type === 'k' && p.color === turn && C.in_check()) c.push('chk');
-    return `<button class="${c.join(' ')}" data-a="sq:${s}" tabindex="${s === at ? 0 : -1}" aria-label="${s}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAME[p.type]}` : ''}${t ? ', can move here' : ''}">${f ? '' : `<small class="r">${8 - r}</small>`}${r < 7 ? '' : `<small class="f">${'abcdefgh'[f]}</small>`}${p ? art(p) : ''}${p && from === s ? dots(HARD[p.type]) : ''}</button>`; }).join('');
+    return `<button class="${c.join(' ')}" data-a="sq:${s}" tabindex="${s === at ? 0 : -1}" aria-label="${s}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAME[p.type]}` : ''}${t ? ', can move here' : ''}">${f ? '' : `<small class="r">${8 - r}</small>`}${r < 7 ? '' : `<small class="f">${'abcdefgh'[f]}</small>`}${p ? art(p) : ''}${p && from === s && !flat() ? dots(hard(s)) : ''}</button>`; }).join('');
   $('stat').innerHTML = ['w', 'b'].map(c => `<div class="${c === turn && !done() ? 'now' : ''}"><i></i><span>${c === 'w' ? 'White' : 'Black'}</span><span>${S.set.opp === 'friend' ? TOPICS[c === 'w' ? S.set.tw : S.set.tb][0] : c === 'w' ? 'You' : `Computer, ${S.set.opp === 'easy' ? 'gentle' : 'tougher'}`}</span><b>${S.set.len === 'points' ? `${N[c].pts} of ${GOAL}` : S.set.len === 'checks' ? `${N[c].chk} of 3 checks` : ''}</b></div>`).join('');
   if (puzzle()) $('stat').innerHTML = `<div class="lv"><span>Mate in</span>${[1, 2, 3].map(n => `<button data-a="mate:${n}" aria-pressed="${n === S.set.n}" aria-label="Mate in ${n}">${n}</button>`).join('')}<b>${solved[S.set.n].length} of ${MATES[S.set.n].length} solved</b></div>`;
   $('puz').hidden = !puzzle() || !!S.pend; $('next').className = done() ? 'solid' : 'link'; $('next').textContent = done() ? 'Next puzzle' : 'Skip'; $('tip').hidden = done(); $('back').disabled = !S.moves.length;
   { const M = S.moves, rows = Array.from({ length: Math.ceil(M.length / 2) }, (_, i) => `<li><span>${i + 1}</span><span>${M[i * 2]}</span><span>${M[i * 2 + 1] || ''}</span></li>`); $('moves').innerHTML = '<li><span></span><span>White</span><span>Black</span></li>' + rows.join(''); $('moves').scrollTop = 1e6; }
   const p = S.pend && C.get(S.pend[0]);
-  $('say').textContent = done() ? result()[0] : S.pend ? `${NAME[p.type][0].toUpperCase() + NAME[p.type].slice(1)} to ${S.pend[1]}` : !human() ? (puzzle() ? 'Black replies.' : 'The computer is thinking.') : (C.in_check() ? `${S.set.opp === 'friend' && !puzzle() ? who(turn) + ' is' : 'You are'} in check! ` : '') + (sel ? `${NAME[C.get(sel).type][0].toUpperCase() + NAME[C.get(sel).type].slice(1)}: ${LEVEL[HARD[C.get(sel).type]]} question${S.set.when === 'cap' ? ' if it captures' : ''}.` : S.set.opp === 'friend' && !puzzle() ? `${who(turn)} to move.` : puzzle() ? `Puzzle ${S.set.i + 1}: checkmate in ${WORDS[left()]}.` : 'Your move. Pick a piece.');
-  if (sel && !S.pend) $('say').insertAdjacentHTML('beforeend', dots(HARD[C.get(sel).type]));
+  $('say').textContent = done() ? result()[0] : S.pend ? `${NAME[p.type][0].toUpperCase() + NAME[p.type].slice(1)} to ${S.pend[1]}` : !human() ? (puzzle() ? 'Black replies.' : 'The computer is thinking.') : (C.in_check() ? `${S.set.opp === 'friend' && !puzzle() ? who(turn) + ' is' : 'You are'} in check! ` : '') + (sel ? `${NAME[C.get(sel).type][0].toUpperCase() + NAME[C.get(sel).type].slice(1)}: ${flat() ? 'choose a square' : `${LEVEL[hard(sel)]} question${S.set.when === 'cap' ? ' if it captures' : ''}`}.` : S.set.opp === 'friend' && !puzzle() ? `${who(turn)} to move.` : puzzle() ? `Puzzle ${S.set.i + 1}: checkmate in ${WORDS[left()]}.` : 'Your move. Pick a piece.');
+  if (sel && !S.pend && !flat()) $('say').insertAdjacentHTML('beforeend', dots(hard(sel)));
   $('ask').hidden = !S.q || !!S.miss; $('miss').hidden = !S.miss; $('q').textContent = S.q ? S.q.t + (S.q.words || S.q.t.includes('=') ? '' : ' =') : ''; $('pre').textContent = S.q && !S.q.words && S.q.t.includes('=') ? 'x =' : ''; $('q').className = S.q?.words ? 'words' : '';
   const w = S.miss ? `Not quite. ${S.q.words || S.q.t.includes('=') ? '' : S.q.t + ': '}${S.miss}` : !S.pend ? S.note : taken ? `You are taking the pawn on ${taken}. ${PASSANT}` : ''; $('why').hidden = !w; $('why').textContent = w; $('why').className = S.miss ? '' : w.startsWith('Yes') ? 'ok' : 'info';
   if (key?.startsWith('sq')) document.querySelector(`[data-a="${key}"]`)?.focus({ preventScroll: true }); try { localStorage.setItem('mathgame-chess', JSON.stringify(S)); } catch {}
