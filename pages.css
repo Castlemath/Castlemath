@@ -1,0 +1,24 @@
+@font-face{font-family:'Atkinson Hyperlegible Next';src:url(atkinson.woff2) format('woff2');font-weight:200 800;font-display:swap}@font-face{font-family:Besley;src:url(besley.woff2) format('woff2');font-weight:400 900;font-display:swap}
+:root,[data-look=club]{color-scheme:light;--bg:#4b6a58;--lab:#f3f6f1;--lt:#ece6d0;--dk:#83a285;--ink:#1c2420;--paper:#fff;--soft:#edf1ec;--ac:#2c5a45;--onac:#fff;--rule:#c5cfc7;--last:#dfd08a;--last2:#b9ad62;--on:#5f97a8;--chk:#d98872;--hill:#d9a92e;--mark:#1c3b2d;--bad:#a5301b;--ok:#1f6b3f}
+[data-look=walnut]{--bg:#5b4232;--lab:#f7efe4;--lt:#ead6b1;--dk:#b08358;--ink:#2a1f17;--paper:#fff;--soft:#f3ece3;--ac:#75431f;--onac:#fff;--rule:#d9cdbf;--last:#e0c777;--last2:#c49f49;--on:#8fa878;--chk:#d77f64;--hill:#f3cf62;--mark:#3d2817;--bad:#a5301b;--ok:#2e6b34}
+[data-look=night]{color-scheme:dark;--bg:#11151f;--lab:#b9c3d8;--lt:#a3aec4;--dk:#66738f;--ink:#e8ebf2;--paper:#1c2230;--soft:#2a3245;--ac:#b9cdf0;--onac:#11151f;--rule:#3b465c;--last:#bdb487;--last2:#918a62;--on:#7fb0c4;--chk:#cc8a84;--hill:#efd280;--mark:#141b2b;--bad:#ff9f8c;--ok:#8fd6a5}
+[data-look=graph]{--bg:#f6f9fd;--lab:#26324a;--lt:#fff;--dk:#b9cbe4;--ink:#1b263c;--paper:#fff;--soft:#edf2f9;--ac:#274b8f;--onac:#fff;--rule:#bccbe0;--last:#f6e9a0;--last2:#d8ca7d;--on:#8db4e6;--chk:#efa79c;--hill:#e3b422;--mark:#274b8f;--bad:#b3261e;--ok:#1f6b3f}
+[data-look=coast]{--bg:#8db1b6;--lab:#12282e;--lt:#f2ead8;--dk:#7ba3aa;--ink:#152a30;--paper:#fff;--soft:#eaf1f1;--ac:#1f5a69;--onac:#fff;--rule:#bfd1d3;--last:#ecd08c;--last2:#c4b06c;--on:#e2a37c;--chk:#d97f62;--hill:#e39a2f;--mark:#16434f;--bad:#a5301b;--ok:#1b6748}
+[data-look=contrast]{--bg:#000;--lab:#fff;--lt:#fff;--dk:#a3a3a3;--ink:#000;--paper:#fff;--soft:#ececec;--ac:#003c8f;--onac:#fff;--rule:#000;--last:#ffe066;--last2:#e0b800;--on:#7db4ff;--chk:#ff9b8a;--hill:#ff9d00;--mark:#003c8f;--bad:#b00000;--ok:#005c1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 18px/1.55 'Atkinson Hyperlegible Next',system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:minmax(280px,5fr) 9fr}
+h1,h2,td,th{font-family:Besley,Georgia,serif}h1,h2{line-height:1.05;margin:0}
+.cover{background:var(--bg);color:var(--lab);padding:clamp(20px,5vh,56px) clamp(20px,4vw,56px)}
+.stick{position:sticky;top:clamp(20px,5vh,56px)}
+h1{font-size:clamp(40px,5vw,68px);font-weight:900;margin-bottom:20px}.cover p{font-size:20px;margin:0 0 20px;max-width:30ch}
+nav{display:flex;flex-direction:column;align-items:flex-start}a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}a:hover{text-decoration-thickness:4px}nav a{min-height:44px;display:flex;align-items:center}nav [aria-current]{font-weight:800;text-decoration:none}
+.play{background:var(--lab);color:var(--bg);font-weight:800;font-size:19px;padding:0 24px;min-height:52px;margin-bottom:12px;text-decoration:none}.play:hover{text-decoration:underline}
+[data-look=coast] .play,[data-look=graph] .play{background:var(--ac);color:var(--onac)}
+main{padding:clamp(20px,5vh,56px) clamp(20px,5vw,72px)}main>*{max-width:44rem}
+h2{font-size:28px;font-weight:800;border-top:3px solid var(--ink);padding-top:12px;margin:44px 0 12px}h2:first-child{margin-top:0}p{margin:0 0 14px}
+dl{margin:0}dl div{display:grid;grid-template-columns:11rem 1fr;gap:16px;border-bottom:1px solid var(--rule);padding:10px 0}dt{font-weight:800}dd{margin:0}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;border:1px solid var(--rule);padding:9px 12px;font-size:17px;white-space:nowrap}thead th{background:var(--soft)}tbody th{font-family:inherit;font-weight:700}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:820px){body{display:block}.stick{position:static}h1{font-size:40px;margin-bottom:12px}.cover p{font-size:18px;max-width:none;margin-bottom:14px}nav{flex-flow:row wrap;gap:0 22px}.play{flex-basis:100%;justify-content:center}}
+@media(max-width:480px){dl div{grid-template-columns:1fr;gap:0}td,th{padding:8px;font-size:15px}}
+@media print{body{display:block;font-size:10.5pt;line-height:1.35;background:#fff;color:#000}.cover{background:none;color:#000;padding:0}nav{display:none}h1{font-size:26pt;margin:0 0 6pt}.cover p{font-size:11pt;max-width:none}main{padding:0}main>*{max-width:none}h2{font-size:15pt;margin:9pt 0 3pt;padding-top:4pt;break-after:avoid}p{margin-bottom:5pt}dl div{padding:2.5pt 0}td,th{font-size:10pt;padding:2.5pt 8pt}}

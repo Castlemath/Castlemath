@@ -47,7 +47,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--paper)}dialog::backd
 .cover{background:var(--bg);color:var(--lab);padding:clamp(20px,5vh,56px) clamp(20px,4vw,56px);display:flex;flex-direction:column;gap:20px;align-items:flex-start}.cover h2{font-size:clamp(44px,7vw,92px);line-height:.92;font-weight:900}
 .say{font-size:21px;line-height:1.35;width:100%}.say label{display:block;margin-bottom:10px}select{display:block;width:100%;font-weight:700;font-size:20px;min-height:46px;border:0;border-bottom:2px solid;background:none;cursor:pointer}option{color:#111;background:#fff}
 #looks{display:flex;flex-wrap:wrap;gap:2px 18px}#looks button{display:flex;gap:8px;align-items:center;min-height:44px;font-size:16px}#looks i{width:22px;height:22px;outline:1.5px solid currentColor;background:conic-gradient(var(--dk) 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0)}#looks [aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:3px;font-weight:800}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}details p{font-size:16px;margin-bottom:10px;max-width:46ch}
+.more{display:flex;gap:24px}.more a{color:inherit;min-height:44px;display:flex;align-items:center;text-underline-offset:4px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}details p{font-size:16px;margin-bottom:10px;max-width:46ch}
 .list{padding:clamp(14px,4vh,44px) clamp(18px,4vw,56px);display:flex;flex-direction:column;justify-content:center}#cards{border-bottom:1px solid var(--ink)}#cards button{display:grid;grid-template-columns:116px 1fr;gap:20px;align-items:center;width:100%;border-top:1px solid var(--ink);padding:11px 0}#cards button:hover,#cards button:focus-visible{background:var(--soft)}#cards h3{font-size:25px}#cards svg{display:block;width:116px;outline:1.5px solid var(--ink)}#keep{margin-bottom:16px;align-self:flex-start}
 #end{width:min(460px,calc(100vw - 32px));padding:28px;border-top:12px solid var(--ac)}#end h2{font-size:34px;margin-bottom:12px}#end .act{flex-wrap:wrap;padding:20px 0 0;gap:6px 22px}
 @media(max-width:1120px){#game{--b:min(100vh - 84px,100vw - 402px);grid-template-columns:1fr 336px}aside{padding-inline:18px}.act{gap:16px}}
@@ -67,7 +67,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 <dialog id="menu"><section class="cover"><h2 tabindex="-1" autofocus style="outline:0">Castle<br>Math</h2>
 <div class="say"><label for="tw"><span id="twl">I want to practice</span><select id="tw"></select></label><label for="opp">against<select id="opp"><option value="easy">the computer, gentle</option><option value="hard">the computer, tougher</option><option value="friend">a friend on this screen</option></select></label><label for="tb" id="tbl">Black practices<select id="tb"></select></label></div>
 <div id="looks" role="group" aria-label="Theme"></div>
-<details><summary>How it works and settings</summary><p>Pick a move, then answer a question to make it. The small squares on a piece show how hard its question is. A wrong answer never costs you a turn.</p><label for="when">Ask a question<select id="when"><option value="all">before every move</option><option value="cap">only when capturing</option></select></label><p style="margin-top:10px">In full games, pawns become queens at the far side. No login, no ads, and no information collected. The game is saved only in this browser.</p><p>Chess pieces by Cburnett and Rfc1394, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:inherit">CC BY-SA 3.0</a>.</p></details></section>
+<details><summary>How it works and settings</summary><p>Pick a move, then answer a question to make it. The small squares on a piece show how hard its question is. A wrong answer never costs you a turn.</p><label for="when">Ask a question<select id="when"><option value="all">before every move</option><option value="cap">only when capturing</option></select></label><p style="margin-top:10px">In full games, pawns become queens at the far side. No login and no ads. The game is saved only in this browser.</p><p>Chess pieces by Cburnett and Rfc1394, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:inherit">CC BY-SA 3.0</a>.</p></details><p class="more"><a href="teachers.html">For teachers</a><a href="privacy.html">Privacy</a></p></section>
 <section class="list"><button class="solid" data-a="close" id="keep">Keep playing</button><div id="cards"></div></section></dialog>
 <dialog id="end"><h2 id="endh"></h2><p id="endp"></p><div class="act"><button class="solid" data-a="new2">Play again</button><button class="link" data-a="home">Choose another game</button><button class="link" data-a="look">Look at the board</button></div></dialog>
 <script src="chess.js"></script>
@@ -426,8 +426,8 @@ function restore(d) {
 }
 const start = d => {
   if (!d?.set) try { d = JSON.parse(localStorage.getItem('mathgame-chess')); } catch {}
-  if (restore(d)) return done() ? over() : reply();
-  fresh({ opp: 'easy', tw: 'facts', tb: 'facts', len: 'short', when: 'all' }); menu();
+  if (restore(d)) return S.unpicked && !S.moves.length && !S.pend ? menu() : done() ? over() : reply();
+  fresh({ opp: 'easy', tw: 'facts', tb: 'facts', len: 'short', when: 'all' }); S.unpicked = true; draw(); menu();
 };
 start();
 }

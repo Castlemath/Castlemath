@@ -17,6 +17,7 @@ Open `index.html` in a browser. There is nothing to install or build.
 ## Files
 
 - `index.html`: the game, including the questions and the computer player
+- `teachers.html`, `privacy.html`, `pages.css`: the teacher guide, privacy page and their styles
 - `chess.js`: chess rules, version 0.10.3 by Jeff Hlywa, with one small addition for the computer player
 - `besley.woff2`, `atkinson.woff2`: the fonts
 - `LICENSES.txt`: licenses for chess.js, the chess pieces and the fonts
