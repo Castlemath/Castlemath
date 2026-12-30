@@ -67,7 +67,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--paper)}dialog::backd
 <dialog id="menu"><section class="cover"><h2 tabindex="-1" autofocus style="outline:0">Castle<br>Math</h2>
 <div class="say"><label for="tw"><span id="twl">I want to practice</span><select id="tw"></select></label><label for="opp">against<select id="opp"><option value="easy">the computer, gentle</option><option value="hard">the computer, tougher</option><option value="friend">a friend on this screen</option></select></label><label for="tb" id="tbl">Black practices<select id="tb"></select></label></div>
 <div id="looks" role="group" aria-label="Theme"></div>
-<details><summary>How it works and settings</summary><p>Pick a move, then answer a question to make it. The small squares on a piece show how hard its question is. A wrong answer never costs you a turn.</p><label for="when">Ask a question<select id="when"><option value="all">before every move</option><option value="cap">only when capturing</option></select></label><p style="margin-top:10px">In full games, pawns become queens at the far side. No login and no ads. The game is saved only in this browser.</p><p>Chess pieces by Cburnett and Rfc1394, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:inherit">CC BY-SA 3.0</a>.</p></details><p class="more"><a href="teachers.html">For teachers</a><a href="privacy.html">Privacy</a></p></section>
+<details><summary>How it works and settings</summary><p>Pick a move, then answer a question to make it. Questions adjust to how you're doing. The small squares on a piece show whether its question will be easier or harder for you. A wrong answer never costs you a turn.</p><label for="when">Ask a question<select id="when"><option value="all">before every move</option><option value="cap">only when capturing</option></select></label><p style="margin-top:10px">In full games, pawns become queens at the far side. No login and no ads. The game and your question level are saved only in this browser.</p><p>Chess pieces by Cburnett and Rfc1394, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" style="color:inherit">CC BY-SA 3.0</a>.</p></details><p class="more"><a href="teachers.html">For teachers</a><a href="privacy.html">Privacy</a></p></section>
 <section class="list"><button class="solid" data-a="close" id="keep">Keep playing</button><div id="cards"></div></section></dialog>
 <dialog id="end"><h2 id="endh"></h2><p id="endp"></p><div class="act"><button class="solid" data-a="new2">Play again</button><button class="link" data-a="home">Choose another game</button><button class="link" data-a="look">Look at the board</button></div></dialog>
 <script src="chess.js"></script>
@@ -76,33 +76,66 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--paper)}dialog::backd
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[int(0, a.length - 1)], gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
 const neg = n => String(n).replace('-', '−'), par = n => n < 0 ? `(${neg(n)})` : n, fr = (n, d) => { const g = gcd(n, d); return d / g === 1 ? neg(n / g) : `${neg(n / g)}/${d / g}`; };
-// Each topic returns { t: question, n, d: exact answer n/d, why } for difficulty 1 to 3.
+// Each topic returns { t: question, n, d: exact answer n/d, why } for levels 1 (easiest) to 6.
+const sign = () => Math.random() < .5 ? -1 : 1, coin = () => Math.random() < .5, co = n => n === 1 ? '' : n, NTH = ['', '', 'half', 'third', 'fourth', 'fifth', 'sixth'];
+const proper = (lo = 2) => { const b = int(lo, 6), a = int(1, b - 1), g = gcd(a, b); return [a / g, b / g]; }, same = (n, d) => gcd(n, d) > 1 ? ` = ${fr(n, d)}` : '';   // same: the simpler form, if there is one
 const TOPICS = {
-  facts: ['Multiplication and division', L => { const a = L === 1 ? int(2, 5) : L === 2 ? int(3, 9) : int(6, 12), b = L === 1 ? int(2, 9) : L === 2 ? int(3, 9) : int(4, 12);
-    if (L === 3 && Math.random() < .5) return { t: `${a * b} ÷ ${a}`, n: b, d: 1, why: `${a} × ${b} = ${a * b}, so ${a * b} ÷ ${a} = ${b}.` };
-    return { t: `${a} × ${b}`, n: a * b, d: 1, why: a > 5 ? `Think 5 × ${b} = ${5 * b}, plus ${a - 5} × ${b} = ${(a - 5) * b}. That makes ${a * b}.` : `Count by ${b}s, ${a} times, to reach ${a * b}.` }; }],
+  facts: ['Multiplication and division', L => {
+    const [a, b] = [, [pick([2, 5, 10]), int(2, 10)], [int(2, 5), int(2, 9)], [int(3, 9), int(3, 9)], [int(6, 12), int(4, 12)], [int(3, 9), int(12, 19)], [int(11, 15), int(12, 19)]][L], ab = a * b;
+    if (L > 3 && coin()) return { t: `${ab} ÷ ${a}`, n: b, d: 1, why: `${a} × ${b} = ${ab}, so ${ab} ÷ ${a} = ${b}.` };
+    if (L > 4) return { t: `${a} × ${b}`, n: ab, d: 1, why: `Split ${b} into 10 and ${b - 10}. ${a} × 10 = ${a * 10}. ${a} × ${b - 10} = ${a * (b - 10)}. Together, ${a * 10} + ${a * (b - 10)} = ${ab}.` };
+    if (L === 1) return { t: `${a} × ${b}`, n: ab, d: 1, why: `Count by ${a}s, ${b} times, to reach ${ab}.` };
+    return { t: `${a} × ${b}`, n: ab, d: 1, why: a > 5 ? `Think 5 × ${b} = ${5 * b}, plus ${a - 5} × ${b} = ${(a - 5) * b}. That makes ${ab}.` : `Count by ${b}s, ${a} times, to reach ${ab}.` }; }],
   order: ['Order of operations', L => { let a = int(2, 9), b = int(2, 6), c = int(2, 6), d = int(1, 9);
     if (L === 1) return { t: `${a} + ${b} × ${c}`, n: a + b * c, d: 1, why: `Multiply first: ${b} × ${c} = ${b * c}. Then ${a} + ${b * c} = ${a + b * c}.` };
-    if (L === 2 && d > (a + b) * c) d = (a + b) * c;   // keep these answers at zero or above
-    if (L === 2) return { t: `(${a} + ${b}) × ${c} − ${d}`, n: (a + b) * c - d, d: 1, why: `Parentheses first: ${a + b}. Then ${a + b} × ${c} = ${(a + b) * c}, minus ${d} is ${(a + b) * c - d}.` };
-    a = Math.max(a, Math.ceil(Math.sqrt(b * c)));
-    return { t: `${a}² − ${b} × ${c}`, n: a * a - b * c, d: 1, why: `${a}² = ${a * a} and ${b} × ${c} = ${b * c}. Then ${a * a} − ${b * c} = ${neg(a * a - b * c)}.` }; }],
-  ints: ['Positive and negative numbers', L => { const s = () => Math.random() < .5 ? -1 : 1, a = int(2, 12) * (L === 1 ? s() : -1), b = int(2, 12) * (L === 1 && a > 0 ? -1 : s());
-    if (L === 1) return { t: `${neg(a)} + ${par(b)}`, n: a + b, d: 1, why: `Start at ${neg(a)} on a number line and go ${b < 0 ? 'down' : 'up'} ${Math.abs(b)}. You land on ${neg(a + b)}.` };
-    if (L === 2) { const c = -int(2, 12), e = int(1, 12) * s(); return { t: `${neg(e)} − ${par(c)}`, n: e - c, d: 1, why: `Subtracting ${neg(c)} is the same as adding ${-c}. ${neg(e)} + ${-c} = ${neg(e - c)}.` }; }
-    const c = int(2, 9) * s(), e = -int(2, 9), k = int(1, 9); return { t: `${neg(c)} × ${par(e)} + ${k}`, n: c * e + k, d: 1, why: `${neg(c)} × ${par(e)} = ${neg(c * e)}, since ${c < 0 ? 'two negatives multiply to a positive' : 'a positive times a negative is negative'}. Then add ${k} to get ${neg(c * e + k)}.` }; }],
-  fracs: ['Fractions', L => { let b = int(2, 6), a = L === 1 ? int(1, b - 1) : 1; { const g = gcd(a, b); a /= g; b /= g; }
-    if (L === 1) { const k = int(2, 6); return { t: `${fr(a, b)} of ${b * k}`, n: a * k, d: 1, why: `${b * k} ÷ ${b} = ${k}, so one ${['', '', 'half', 'third', 'fourth', 'fifth', 'sixth'][b]} is ${k}.${a > 1 ? ` Take ${a} of them: ${a * k}.` : ''}` }; }
-    let e = int(2, 6); if (e === b) e = b === 6 ? 5 : b + 1; const m = b * e / gcd(b, e), c = int(1, e - 1);
-    if (L === 2) return { t: `1/${b} + 1/${e}`, n: m / b + m / e, d: m, why: `Use ${m} as the common denominator: ${m / b}/${m} + ${m / e}/${m} = ${m / b + m / e}/${m}${gcd(m / b + m / e, m) > 1 ? ` = ${fr(m / b + m / e, m)}` : ''}.` };
-    return { t: `1/${b} ÷ ${fr(c, e)}`, n: e, d: b * c, why: `Dividing by ${fr(c, e)} is the same as multiplying by ${fr(e, c)}. 1/${b} × ${fr(e, c)} = ${fr(e, b * c)}.` }; }],
-  eqs: ['Solving for x', L => { const x = int(2, 9), a = int(2, 6), b = int(1, 12);
+    const s = a + b;
+    if (L === 2) return { t: `(${a} + ${b}) × ${c}`, n: s * c, d: 1, why: `Parentheses first: ${a} + ${b} = ${s}. Then ${s} × ${c} = ${s * c}.` };
+    if (L === 3) { d = Math.min(d, s * c); return { t: `(${a} + ${b}) × ${c} − ${d}`, n: s * c - d, d: 1, why: `Parentheses first: ${s}. Then ${s} × ${c} = ${s * c}, minus ${d} is ${s * c - d}.` }; }   // answers stay at zero or above
+    if (L === 4) { a = Math.max(a, Math.ceil(Math.sqrt(b * c))); return { t: `${a}² − ${b} × ${c}`, n: a * a - b * c, d: 1, why: `${a}² = ${a * a} and ${b} × ${c} = ${b * c}. Then ${a * a} − ${b * c} = ${a * a - b * c}.` }; }
+    if (L === 5) { c = int(3, 5); d = int(1, c * c - 2); const k = c * c - d; if (k > 9) { d += k - 9; } const m = c * c - d; return { t: `${a} + ${b} × (${c}² − ${d})`, n: a + b * m, d: 1, why: `Parentheses first: ${c}² − ${d} = ${m}. Then ${b} × ${m} = ${b * m}, and ${a} + ${b * m} = ${a + b * m}.` }; }
+    const k = int(2, 9), e = int(2, 9), q = c * k, z = Math.floor(Math.sqrt(q)) + 1, y = z * z - q; return { t: `(${z}² − ${y}) ÷ ${c} + ${b} × ${e}`, n: k + b * e, d: 1, why: `Parentheses first: ${z}² − ${y} = ${q}. Then ${q} ÷ ${c} = ${k} and ${b} × ${e} = ${b * e}. Last, ${k} + ${b * e} = ${k + b * e}.` }; }],
+  ints: ['Positive and negative numbers', L => {
+    const NOTE = (x, y) => x < 0 && y < 0 ? 'two negatives multiply to a positive' : 'a positive times a negative is negative';
+    if (L < 3) { const M = L === 1 ? 9 : 12, a = int(2, M) * (L === 1 ? -1 : sign()), b = int(2, M) * (L === 1 || a > 0 ? -Math.sign(a) : sign()); return { t: `${neg(a)} + ${par(b)}`, n: a + b, d: 1, why: `Start at ${neg(a)} on a number line and go ${b < 0 ? 'down' : 'up'} ${Math.abs(b)}. You land on ${neg(a + b)}.` }; }
+    if (L === 3) { const c = -int(2, 12), e = int(1, 12) * sign(); return { t: `${neg(e)} − ${par(c)}`, n: e - c, d: 1, why: `Subtracting ${neg(c)} is the same as adding ${-c}. ${neg(e)} + ${-c} = ${neg(e - c)}.` }; }
+    const c = int(2, 9) * sign(), e = -int(2, 9), k = int(1, 9), p = c * e;
+    if (L === 4) return coin() ? { t: `${neg(c)} × ${par(e)}`, n: p, d: 1, why: `Remember, ${NOTE(c, e)}: ${neg(c)} × ${par(e)} = ${neg(p)}.` } : { t: `${neg(p)} ÷ ${par(e)}`, n: c, d: 1, why: `${neg(c)} × ${par(e)} = ${neg(p)}, so ${neg(p)} ÷ ${par(e)} = ${neg(c)}.` };
+    if (L === 5) return { t: `${neg(c)} × ${par(e)} + ${k}`, n: p + k, d: 1, why: `${neg(c)} × ${par(e)} = ${neg(p)}, since ${NOTE(c, e)}. Then add ${k} to get ${neg(p + k)}.` };
+    const a = -int(2, 7), b = int(2, 9), m = b * e; return { t: `(${neg(a)})² + ${b} × ${par(e)}`, n: a * a + m, d: 1, why: `(${neg(a)})² = ${a * a} and ${b} × ${par(e)} = ${neg(m)}. Then ${a * a} + ${par(m)} = ${neg(a * a + m)}.` }; }],
+  fracs: ['Fractions', L => {
+    if (L < 3) { let [a, b] = L === 1 ? [1, int(2, 6)] : proper(3); const k = int(2, L === 1 ? 9 : 6); return { t: `${fr(a, b)} of ${b * k}`, n: a * k, d: 1, why: `${b * k} ÷ ${b} = ${k}, so one ${NTH[b]} is ${k}.${a > 1 ? ` Take ${a} of them: ${a * k}.` : ''}` }; }
+    if (L === 3) { const b = int(2, 5), j = int(2, b < 4 ? 4 : 2), m = b * j; let c = int(1, m - 1); if (gcd(c, m) > 1) c = 1; return { t: `1/${b} + ${c}/${m}`, n: j + c, d: m, why: `1/${b} = ${j}/${m}. Then ${j}/${m} + ${c}/${m} = ${j + c}/${m}${same(j + c, m)}.` }; }
+    if (L === 4) { const b = int(2, 6); let e = int(2, 6); if (e === b) e = b === 6 ? 5 : b + 1; const m = b * e / gcd(b, e), x = m / b, y = m / e; return { t: `1/${b} + 1/${e}`, n: x + y, d: m, why: `Use ${m} as the common denominator: ${x}/${m} + ${y}/${m} = ${x + y}/${m}${same(x + y, m)}.` }; }
+    const [a, b] = proper(), [c, e] = proper(3);
+    if (L === 5) return { t: `${a}/${b} × ${c}/${e}`, n: a * c, d: b * e, why: `Multiply the tops: ${a} × ${c} = ${a * c}. Multiply the bottoms: ${b} × ${e} = ${b * e}. That makes ${a * c}/${b * e}${same(a * c, b * e)}.` };
+    return { t: `${a}/${b} ÷ ${c}/${e}`, n: a * e, d: b * c, why: `Dividing by ${c}/${e} is the same as multiplying by ${fr(e, c)}. ${a}/${b} × ${fr(e, c)} = ${fr(a * e, b * c)}.` }; }],
+  eqs: ['Solving for x', L => { let x = int(2, 9), a = int(2, 6), b = int(1, 12);
     if (L === 1) return { t: `x + ${b} = ${x + b}`, n: x, d: 1, why: `Take ${b} from both sides: x = ${x + b} − ${b} = ${x}.` };
-    if (L === 2) return { t: `${a}x + ${b} = ${a * x + b}`, n: x, d: 1, why: `Take ${b} from both sides: ${a}x = ${a * x}. Divide by ${a}: x = ${x}.` };
-    const c = int(1, a - 1), k = a - c; return { t: `${a}x + ${b} = ${c === 1 ? '' : c}x + ${k * x + b}`, n: x, d: 1, why: `Take ${c === 1 ? '' : c}x and ${b} from both sides: ${k === 1 ? '' : k}x = ${k * x}.${k > 1 ? ` Divide by ${k}: x = ${x}.` : ''}` }; }] };
-TOPICS.mix = ['A mix of everything', L => TOPICS[pick(['facts', 'order', 'ints', 'fracs', 'eqs'])][1](L)];
+    if (L === 2) { x = int(2, 12); return coin() ? { t: `${a}x = ${a * x}`, n: x, d: 1, why: `Divide both sides by ${a}: x = ${a * x} ÷ ${a} = ${x}.` } : { t: `x − ${b} = ${neg(x - b)}`, n: x, d: 1, why: `Add ${b} to both sides: x = ${neg(x - b)} + ${b} = ${x}.` }; }
+    if (L === 3) return { t: `${a}x + ${b} = ${a * x + b}`, n: x, d: 1, why: `Take ${b} from both sides: ${a}x = ${a * x}. Divide by ${a}: x = ${x}.` };
+    if (L === 4) { b = int(1, 9); return { t: `${a}(x + ${b}) = ${a * (x + b)}`, n: x, d: 1, why: `Divide both sides by ${a}: x + ${b} = ${x + b}. Take ${b} from both sides: x = ${x}.` }; }
+    const c = int(1, a - 1), k = a - c, end = `${co(k)}x = `, last = k > 1 ? ` Divide by ${k}: x = ` : '';
+    if (L === 5) return { t: `${a}x + ${b} = ${co(c)}x + ${k * x + b}`, n: x, d: 1, why: `Take ${co(c)}x and ${b} from both sides: ${end}${k * x}.${last && last + x + '.'}` };
+    b = int(2, 6); x = int(1, 9) * sign(); if (k * x + a * b <= 0) x = -x; const z = k * x + a * b;
+    return { t: `${a}(x + ${b}) = ${co(c)}x + ${z}`, n: x, d: 1, why: `Multiply out: ${a}x + ${a * b} = ${co(c)}x + ${z}. Take ${co(c)}x and ${a * b} from both sides: ${end}${neg(k * x)}.${last && last + neg(x) + '.'}` }; }] };
+const SKILLS = Object.keys(TOPICS); TOPICS.mix = ['A mix of everything', L => TOPICS[pick(SKILLS)][1](L)];
+// Questions adjust to each player, topic by topic. r is a level from 1 to 6, n counts recent answers, run counts right answers in a row.
+// The level is never shown. Pawns and kings ask a bit below it, queens up to a step above.
+// top is the hardest level answered correctly so far. No piece asks more than one level past it, and the queen's extra step only
+// phases in between levels 3 and 4, so a beginner's strong pieces stay near what they can do.
+let know = { w: {}, b: {} };
+try { const k = JSON.parse(localStorage.getItem('mathgame-chess-levels')); for (const c of ['w', 'b']) for (const t of SKILLS) { const v = k[c]?.[t]; if (v && ['r', 'n', 'run', 'at'].every(x => Number.isFinite(v[x])) && v.r >= 1 && v.r <= 6) { if (!(v.top >= 1 && v.top <= 6)) v.top = Math.floor(v.r); know[c][t] = v; } } } catch {}
+const skill = (c, t) => know[c][t] ??= { r: 2, n: 0, run: 0, at: 0, top: 1 };
+const STEP = [, () => -.7, () => 0, r => Math.max(0, Math.min(1, r - 3))], levelFor = (v, size) => Math.max(1, Math.min(6, v.top + 1, Math.floor(v.r + STEP[size](v.r) + Math.random())));
+function learn(v, L, ok, now = Date.now()) {
+  if (now - v.at > 18e5) { v.n = v.run = 0; v.top = Math.min(v.top, Math.floor(v.r)); }   // after a half-hour break it may be someone new, so adjust quickly again
+  const expected = 1 / (1 + Math.exp(1.2 * (L - v.r) - 1.8));   // set a little high so players end up near 8 in 10 overall
+  let by = .6 * ((ok ? 1 : 0) - expected);
+  if (v.n < 6) by = ok ? Math.max(by, .4) : Math.min(by, -.5); else if (!ok && v.run > 4) by /= 2;   // one slip after a good run counts less
+  v.r = Math.max(1, Math.min(6, v.r + by)); v.n++; v.run = ok ? v.run + 1 : 0; v.at = now; if (ok) v.top = Math.max(v.top, L);
+}
 const HARD = { p: 1, k: 1, n: 2, b: 2, r: 2, q: 3 }, NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-const LEVEL = ['', 'easy', 'medium', 'hard'], dots = n => `<span class="dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
+const LEVEL = ['', 'easier', 'medium', 'harder'], dots = n => `<span class="dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
 const FULL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', SHORT = '4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1';
 const mini = (x, y, z, t, white) => `<use href="#${white ? 'w' : 'b'}${t}" x="${x}" y="${y}" width="${z}" height="${z}"/>`;
 const tiles = (gold = () => false) => Array.from({ length: 12 }, (_, i) => { const x = i % 4, y = i >> 2; return `<rect x="${x * 40}" y="${y * 40}" width="40" height="40" fill="${gold(x, y) ? 'var(--hill)' : (x + y) % 2 ? 'var(--dk)' : 'var(--lt)'}"/>`; }).join('');
@@ -326,9 +359,14 @@ function push(from, to) {
   clearTimeout(timer); if (done()) { timer = setTimeout(over, 700); return; } reply();
 }
 function reply() { clearTimeout(timer); if (done() || human()) return; timer = setTimeout(() => { const m = puzzle() ? defend() : think(C, S.set.opp); push(name(m.from), name(m.to)); }, 650); }
-// In Points battle a capture is unlocked by working out the score it gives you.
+// In Points battle a capture is unlocked by working out the score it gives you. Beginners skip the two-step comparison with the
+// opponent's score until they have three right in a row, and then only see it when the answer isn't negative.
+function tallyForms(c, tot, foe) {
+  const topic = c === 'w' ? S.set.tw : S.set.tb, ks = topic === 'mix' ? SKILLS : [topic], r = ks.reduce((sum, k) => sum + skill(c, k).r, 0) / ks.length;
+  return r >= 3 || (S.stats[c][3] | 0) >= 3 && tot >= foe ? 3 : 2;
+}
 function tallyQ(mover, prey) {
-  const c = C.turn(), had = N[c].pts, foe = N[c === 'w' ? 'b' : 'w'].pts, w = WORTH[prey], tot = had + w, form = tot >= GOAL ? 0 : (HARD[mover] - 1 + (S.slips | 0)) % 3, P = n => `${n} point${n === 1 ? '' : 's'}`;
+  const c = C.turn(), had = N[c].pts, foe = N[c === 'w' ? 'b' : 'w'].pts, w = WORTH[prey], tot = had + w, forms = tallyForms(c, tot, foe), form = tot >= GOAL ? 0 : (Math.min(HARD[mover], forms) - 1 + (S.slips | 0)) % forms, P = n => `${n} point${n === 1 ? '' : 's'}`;
   const open = `You have ${P(had)}. This ${NAME[prey]} is worth ${w}.`, sum = `${had} + ${w} = ${tot}`;
   if (form === 1) return { words: 1, t: `${open} How many more points will you need to reach ${GOAL}?`, n: GOAL - tot, d: 1, why: `${sum}, and ${GOAL} − ${tot} = ${GOAL - tot}.` };
   if (form === 2) return { words: 1, t: `${open} Your opponent has ${foe}. What is your new total minus theirs?`, n: tot - foe, d: 1, why: `${sum}, and ${tot} − ${foe} = ${neg(tot - foe)}.` };
@@ -341,8 +379,9 @@ const prey = (a, b) => C.moves({ square: a, verbose: true }).find(m => m.to === 
 function ask() { const p = C.get(S.pend[0]), topic = C.turn() === 'w' ? S.set.tw : S.set.tb; const lv = HARD[p.type];
   const hit = S.set.len === 'points' && prey(...S.pend);
   if (hit) S.q = tallyQ(p.type, hit); else {
-  if (S.held?.lv !== lv) S.held = { lv, q: TOPICS[topic][1](lv) };   // same question if they only switched moves
-  S.q = S.held.q; }
+  S.held ||= {};   // same question if they only switched moves
+  if (!S.held[lv]) { const k = topic === 'mix' ? pick(SKILLS) : topic, L = levelFor(skill(C.turn(), k), lv); S.held[lv] = { ...TOPICS[k][1](L), k, L }; }
+  S.q = S.held[lv]; }
   S.miss = ''; $('entry').value = ''; draw(); $('entry').focus({ preventScroll: true }); }
 function choose(s) {
   at = s; S.esc = null;
@@ -367,6 +406,7 @@ const matches = (g, n, d) => Math.abs(g.v - n / d) < 1e-9 || (n % d !== 0 && g.p
 function answer() {
   if (!S.q || S.miss) return; const v = parse($('entry').value); if (!v) { $('why').hidden = false; $('why').className = 'info'; $('why').textContent = 'Type a number, like 12, −3 or 3/4.'; $('entry').focus(); return; }
   const st = S.stats[C.turn()], ok = matches(v, S.q.n, S.q.d); st[1]++; S.held = null;
+  if (S.q.k) { learn(skill(C.turn(), S.q.k), S.q.L, ok); try { localStorage.setItem('mathgame-chess-levels', JSON.stringify(know)); } catch {} }
   if (ok) { st[0]++; st[3] = (st[3] | 0) + 1; st[2] = Math.max(st[2] | 0, st[3]); S.note = `Yes! ${S.q.why}`; const to = S.pend[1]; push(...S.pend); const el = document.querySelector(`[data-a="sq:${to}"]`); if (puzzle() && S.note.startsWith('Right')) return el.focus({ preventScroll: true, focusVisible: false }); el.focus({ preventScroll: true, focusVisible: false }); if (!calm.matches) el.animate([{ boxShadow: 'inset 0 0 0 40px #d8c496cc' }, { boxShadow: 'inset 0 0 0 0 #d8c49600' }], { duration: 1100, easing: 'ease-out' }); return; }
   S.slips = (S.slips | 0) + 1; st[3] = 0; S.miss = S.q.why; draw(); document.querySelector('[data-a=again]').focus({ preventScroll: true });
 }
